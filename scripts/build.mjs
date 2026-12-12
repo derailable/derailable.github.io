@@ -49,6 +49,7 @@ const escapeXml = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
 const absoluteUrl = (pathname) => new URL(pathname, config.siteUrl).href;
+const podcastSeriesId = absoluteUrl("/#podcast");
 const episodeUrl = (episode) => `/episodes/${episode.slug}/`;
 const episodeMarkdownUrl = (episode) => `${episodeUrl(episode)}index.md`;
 const numberLabel = (number) => String(number).padStart(3, "0");
@@ -132,7 +133,9 @@ ${platformLinks}${rssLink}
 }
 
 function layout({ title, description, pathname, type = "website", body, structuredData }) {
-  const fullTitle = title ? `${title} | ${config.name}` : `${config.name} | ${config.tagline}`;
+  const fullTitle = title
+    ? `${title} | ${config.name}`
+    : `${config.name} | History podcast for curious kids and adults`;
   const markdownPath = pathname === "/" ? "/index.md" : `${pathname}index.md`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -161,6 +164,7 @@ function layout({ title, description, pathname, type = "website", body, structur
     <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
     <meta name="twitter:description" content="${escapeHtml(description)}">
     <meta name="twitter:image" content="${absoluteUrl(config.socialImage)}">
+    <meta name="twitter:image:alt" content="Derailable: strange and surprising stories from history">
     <link rel="icon" href="/assets/brand/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
@@ -175,18 +179,39 @@ ${pathname === "/" ? '    <link rel="preload" as="image" href="/assets/brand/log
           <img src="/assets/brand/logo-mark.png" alt="" width="144" height="144" decoding="async">
           <span>Derailable</span>
         </a>
+        <nav class="header-nav" aria-label="Main navigation">
+          <a href="/episodes/">Episodes</a>
+          <a href="/about/">About</a>
+        </nav>
         <a class="header-listen" href="/#listen">Listen now</a>
       </div>
     </header>
     <main id="main">${body}</main>
     <footer class="site-footer">
       <div class="shell footer-inner">
-        <div><p class="footer-name">Derailable</p><p>A ${escapeHtml(config.producer)} production.</p></div>
-        <p>&copy; ${new Date().getFullYear()} ${escapeHtml(config.copyrightHolder)}.</p>
+        <div><p class="footer-name">Derailable</p></div>
+        <nav class="footer-nav" aria-label="Site links">
+          <a href="/episodes/">Episode archive</a>
+          <a href="/about/">About Derailable</a>
+          <a href="/#listen">Listen and subscribe</a>
+        </nav>
       </div>
     </footer>
   </body>
 </html>`;
+}
+
+function renderEpisodeRows() {
+  return episodes
+    .map(
+      (episode) => `<li><a href="${episodeUrl(episode)}" class="episode-row">
+    <span class="episode-number">${numberLabel(episode.episode)}</span>
+    <span class="episode-row-main"><span class="episode-row-title">${escapeHtml(episode.title)}</span><span class="episode-row-description">${escapeHtml(episode.description)}</span></span>
+    <time datetime="${escapeHtml(String(episode.published))}">${displayDate(String(episode.published), true)}</time>
+    <span class="row-arrow" aria-hidden="true">&rarr;</span>
+  </a></li>`,
+    )
+    .join("\n");
 }
 
 function renderHome() {
@@ -206,16 +231,7 @@ function renderHome() {
   </section>`
     : "";
 
-  const archive = episodes
-    .map(
-      (episode) => `<li><a href="${episodeUrl(episode)}" class="episode-row">
-    <span class="episode-number">${numberLabel(episode.episode)}</span>
-    <span class="episode-row-main"><span class="episode-row-title">${escapeHtml(episode.title)}</span><span class="episode-row-description">${escapeHtml(episode.description)}</span></span>
-    <time datetime="${escapeHtml(String(episode.published))}">${displayDate(String(episode.published), true)}</time>
-    <span class="row-arrow" aria-hidden="true">&rarr;</span>
-  </a></li>`,
-    )
-    .join("\n");
+  const archive = renderEpisodeRows();
 
   const body = `<section class="hero-section">
     <div class="hero shell">
@@ -237,7 +253,7 @@ function renderHome() {
     <div class="section-label"><span>About the show</span><span aria-hidden="true">Caleb &amp; Hazel</span></div>
     <div class="about-grid">
       <h2 id="about-heading">History takes unexpected turns.</h2>
-      <div><p>Every episode begins with something Hazel wants to know. Caleb follows the trail through archives, old accounts, and the details that usually get left out. Then he tells her the story while they record.</p><p>Hazel hears it for the first time, so her questions, surprises, and detours are completely unscripted. It&rsquo;s history for curious kids and grown-ups alike.</p></div>
+      <div><p>Every episode begins with something Hazel wants to know. Caleb follows the trail through archives, old accounts, and the details that usually get left out. Then he tells her the story while they record.</p><p>Hazel hears it for the first time, so her questions, surprises, and detours are completely unscripted. It&rsquo;s history for curious kids and adults alike.</p><p><a class="text-link" href="/about/">Meet the hosts and read about our sources</a></p></div>
     </div>
   </section>`;
 
@@ -248,16 +264,73 @@ function renderHome() {
     structuredData: {
       "@context": "https://schema.org",
       "@type": "PodcastSeries",
+      "@id": podcastSeriesId,
       name: config.name,
       description: config.description,
       url: absoluteUrl("/"),
       webFeed: config.rssUrl,
       image: absoluteUrl(config.podcastArtwork),
+      inLanguage: "en-US",
+      sameAs: [config.appleUrl, config.spotifyUrl, config.overcastUrl],
       author: [
         { "@type": "Person", name: "Caleb" },
         { "@type": "Person", name: "Hazel" },
       ],
       publisher: { "@type": "Organization", name: config.producer },
+    },
+  });
+}
+
+function renderArchive() {
+  const description = `Browse all ${episodes.length} Derailable episodes, with summaries, listening links, and sources for strange and surprising stories from history.`;
+  const body = `<section class="archive-section shell" aria-labelledby="archive-heading">
+    <div class="section-label"><span>Derailable</span><span>${episodes.length} ${episodes.length === 1 ? "story" : "stories"}</span></div>
+    <h1 class="page-title" id="archive-heading">History podcast episodes</h1>
+    <p class="page-intro">Browse every episode of Derailable, a history podcast for curious kids and adults. Each story includes show notes and historical sources for further reading.</p>
+    <ol class="episode-list">${renderEpisodeRows()}</ol>
+  </section>`;
+
+  return layout({
+    title: "History podcast episodes",
+    description,
+    pathname: "/episodes/",
+    body,
+    structuredData: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Derailable Episode Archive",
+      description,
+      url: absoluteUrl("/episodes/"),
+      isPartOf: { "@id": podcastSeriesId, "@type": "PodcastSeries", name: config.name },
+    },
+  });
+}
+
+function renderAbout() {
+  const description =
+    "Meet Caleb and Hazel, the father and daughter behind Derailable, an independent history podcast for curious kids and adults.";
+  const body = `<article class="about-page shell reading-shell prose">
+    <p class="kicker">About the show</p>
+    <h1>History for curious kids and grown-ups</h1>
+    <p>Derailable is an independent history podcast hosted by Caleb and his daughter Hazel. Each episode starts with something Hazel wants to know. Caleb researches the subject, then tells her the story while they record. Hazel hears it for the first time, so her questions and reactions are unscripted.</p>
+    <p>The show explores strange, surprising, and sometimes overlooked stories from real history. It is made for curious kids and adults who enjoy following the details that make the past unexpected.</p>
+    <h2>How we handle history</h2>
+    <p>Episode pages include a summary, selected discoveries, and sources for further reading. We look for reliable evidence from archives, museums, government and historical organizations, and scholarly work. When an account is uncertain or disputed, we say so. Show notes complement the conversation in the recording.</p>
+    <p><a href="/episodes/">Browse the episode archive</a> or <a href="/#listen">choose a listening app</a>.</p>
+  </article>`;
+
+  return layout({
+    title: "About the show",
+    description,
+    pathname: "/about/",
+    body,
+    structuredData: {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      name: "About Derailable",
+      description,
+      url: absoluteUrl("/about/"),
+      about: { "@id": podcastSeriesId, "@type": "PodcastSeries", name: config.name },
     },
   });
 }
@@ -282,7 +355,7 @@ function renderEpisode(episode) {
 
   const body = `<article class="episode-page">
     <header class="episode-hero shell reading-shell">
-      <a class="back-link" href="/#episodes"><span aria-hidden="true">&larr;</span> All episodes</a>
+      <a class="back-link" href="/episodes/"><span aria-hidden="true">&larr;</span> All episodes</a>
       <p class="kicker">Episode ${episode.episode}</p>
       <h1>${escapeHtml(episode.title)}</h1>
       <div class="episode-meta"><time datetime="${escapeHtml(String(episode.published))}">${displayDate(String(episode.published))}</time>${episode.duration ? `<span aria-hidden="true">&bull;</span><span>${escapeHtml(episode.duration)}</span>` : ""}</div>
@@ -309,7 +382,7 @@ function renderEpisode(episode) {
       ...(episode.durationIso ? { duration: episode.durationIso } : {}),
       url: absoluteUrl(episodeUrl(episode)),
       image: absoluteUrl(config.podcastArtwork),
-      partOfSeries: { "@type": "PodcastSeries", name: config.name, url: absoluteUrl("/") },
+      partOfSeries: { "@id": podcastSeriesId, "@type": "PodcastSeries", name: config.name },
       author: [
         { "@type": "Person", name: "Caleb" },
         { "@type": "Person", name: "Hazel" },
@@ -347,6 +420,20 @@ Hazel picks something from history she is curious about. Her dad, Caleb, does th
 
 ${episodeList}
 `;
+}
+
+function renderArchiveMarkdown() {
+  const episodeList = episodes
+    .map(
+      (episode) =>
+        `- [Episode ${episode.episode}: ${episode.title}](${absoluteUrl(episodeMarkdownUrl(episode))}): Published ${displayDate(String(episode.published))}. ${episode.description}`,
+    )
+    .join("\n");
+  return `# Derailable Episode Archive\n\n> History podcast episodes for curious kids and adults.\n\nBrowse every episode of Derailable. Each story includes show notes and historical sources for further reading.\n\n${episodeList}\n`;
+}
+
+function renderAboutMarkdown() {
+  return `# About Derailable\n\n> History for curious kids and grown-ups.\n\nDerailable is an independent history podcast hosted by Caleb and his daughter Hazel. Each episode starts with something Hazel wants to know. Caleb researches the subject, then tells her the story while they record. Hazel hears it for the first time, so her questions and reactions are unscripted.\n\nThe show explores strange, surprising, and sometimes overlooked stories from real history. It is made for curious kids and adults who enjoy following the details that make the past unexpected.\n\n## How we handle history\n\nEpisode pages include a summary, selected discoveries, and sources for further reading. We look for reliable evidence from archives, museums, government and historical organizations, and scholarly work. When an account is uncertain or disputed, we say so. Show notes complement the conversation in the recording.\n\n- [Episode archive](${absoluteUrl("/episodes/")})\n- [Listen and subscribe](${absoluteUrl("/#listen")})\n`;
 }
 
 function renderEpisodeMarkdown(episode) {
@@ -387,6 +474,8 @@ ${config.description} Episode pages include summaries, show notes, historical so
 ## Site
 
 - [Derailable overview and episode archive](${absoluteUrl("/index.md")}): Show description, listening links, and all published episodes.
+- [Episode archive](${absoluteUrl("/episodes/index.md")}): Browse all published episodes and their summaries.
+- [About Derailable](${absoluteUrl("/about/index.md")}): Hosts, audience, and historical sourcing approach.
 - [Podcast RSS](${config.rssUrl}): The official feed for episodes and podcast metadata.
 ${episodeList}
 
@@ -415,11 +504,17 @@ for (const asset of [
 }
 await writeFile(path.join(output, "index.html"), renderHome());
 await writeFile(path.join(output, "index.md"), renderHomeMarkdown());
+await mkdir(path.join(output, "episodes"), { recursive: true });
+await writeFile(path.join(output, "episodes", "index.html"), renderArchive());
+await writeFile(path.join(output, "episodes", "index.md"), renderArchiveMarkdown());
+await mkdir(path.join(output, "about"), { recursive: true });
+await writeFile(path.join(output, "about", "index.html"), renderAbout());
+await writeFile(path.join(output, "about", "index.md"), renderAboutMarkdown());
 await writeFile(path.join(output, "llms.txt"), renderLlmsTxt());
 await writeFile(path.join(output, "CNAME"), `${customDomain}\n`);
 await writeFile(
   path.join(output, "robots.txt"),
-  `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl("/sitemap.xml")}\n`,
+  `User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: Claude-User\nAllow: /\n\nUser-agent: Googlebot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl("/sitemap.xml")}\n`,
 );
 
 for (const episode of episodes) {
@@ -431,6 +526,8 @@ for (const episode of episodes) {
 
 const sitemapEntries = [
   `  <url><loc>${escapeXml(absoluteUrl("/"))}</loc></url>`,
+  `  <url><loc>${escapeXml(absoluteUrl("/episodes/"))}</loc></url>`,
+  `  <url><loc>${escapeXml(absoluteUrl("/about/"))}</loc></url>`,
   ...episodes.map(
     (episode) => `  <url><loc>${escapeXml(absoluteUrl(episodeUrl(episode)))}</loc></url>`,
   ),
