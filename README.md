@@ -42,6 +42,9 @@ Markdown file per episode into plain HTML for GitHub Pages. There is no frontend
 client-side JavaScript, CMS, database, or application runtime. No package dependencies are delivered
 to visitors.
 
+The public site includes a dedicated episode archive and an About page alongside the homepage and
+individual episode pages.
+
 ## Project structure
 
 ```text
@@ -243,11 +246,12 @@ to visitors.
    editorial sections.
 2. Excludes drafts and sorts published episodes newest first.
 3. Generates the homepage and permanent episode pages.
-4. Generates metadata, PodcastSeries and PodcastEpisode structured data, `robots.txt`,
+4. Generates the episode archive and About page.
+5. Generates metadata, PodcastSeries and PodcastEpisode structured data, `robots.txt`,
    `sitemap.xml`, and `CNAME`.
-5. Generates `llms.txt` and clean Markdown versions of the homepage and episode pages.
-6. Copies the stylesheet and only the brand assets used by the site.
-7. Writes the complete static website to `dist/`.
+6. Generates `llms.txt` and clean Markdown versions of the public pages.
+7. Copies the stylesheet and only the brand assets used by the site.
+8. Writes the complete static website to `dist/`.
 
 The existing external podcast RSS feed remains authoritative. The website links to that feed and
 does not generate a second podcast feed.
@@ -261,7 +265,10 @@ relations.
 
 These files are generated from `site.config.json` and the existing episode Markdown files. Do not
 edit them in `dist/`, and do not maintain separate LLM content. Publishing or updating an episode
-refreshes the human-readable and LLM-readable versions together.
+refreshes the human-readable and LLM-readable versions together. The alternate formats are
+convenient for compatible tools, but they do not replace crawlable HTML or act as a special ranking
+signal. `robots.txt` explicitly allows OAI-SearchBot, Claude-SearchBot, Claude-User, Googlebot, and
+Google-Extended to access the public site.
 
 ## GitHub Pages deployment
 
