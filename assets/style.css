@@ -103,6 +103,8 @@ a {
   object-fit: contain;
 }
 .header-listen,
+.header-nav a,
+.footer-nav a,
 .text-link {
   display: inline-flex;
   min-height: 2.75rem;
@@ -116,6 +118,8 @@ a {
   transition: color 0.2s ease;
 }
 .header-listen:hover,
+.header-nav a:hover,
+.footer-nav a:hover,
 .text-link:hover,
 .back-link:hover {
   color: var(--gold-ink);
@@ -391,6 +395,30 @@ a {
   margin: 0;
   font-size: 0.8rem;
 }
+.header-nav,
+.footer-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.header-nav a,
+.footer-nav a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-transform: uppercase;
+}
+.header-nav a {
+  font-size: 0.72rem;
+}
+.footer-nav {
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-left: auto;
+}
+.footer-nav a {
+  font-size: 0.68rem;
+}
 .footer-name {
   color: var(--cream);
   font-family: var(--serif);
@@ -400,6 +428,33 @@ a {
 
 .episode-hero {
   padding-block: clamp(4.5rem, 10vw, 8rem) clamp(3.5rem, 7vw, 5rem);
+}
+.page-title,
+.about-page h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.page-intro {
+  max-width: 42rem;
+  margin: 1.5rem 0 3rem;
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+}
+.about-page {
+  padding-block: clamp(4rem, 8vw, 7rem);
+}
+.about-page .kicker {
+  margin-bottom: 1.25rem;
+}
+.about-page h2 {
+  margin-top: 3rem;
 }
 .back-link {
   display: inline-flex;
@@ -570,9 +625,15 @@ a {
     flex-direction: column;
     min-height: 11rem;
   }
+  .footer-nav {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 30rem) {
+  .header-nav {
+    display: none;
+  }
   .header-listen {
     font-size: 0.7rem;
   }
