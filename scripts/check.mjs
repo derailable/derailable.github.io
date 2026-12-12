@@ -54,6 +54,10 @@ await walk(output);
 
 for (const required of [
   "CNAME",
+  "about/index.html",
+  "about/index.md",
+  "episodes/index.html",
+  "episodes/index.md",
   "index.html",
   "index.md",
   "llms.txt",
@@ -79,7 +83,14 @@ for (const filename of htmlFiles) {
   else {
     try {
       const data = JSON.parse(jsonLd[1]);
-      const expectedType = relative === "index.html" ? "PodcastSeries" : "PodcastEpisode";
+      const expectedType =
+        relative === "index.html"
+          ? "PodcastSeries"
+          : relative === "episodes/index.html"
+            ? "CollectionPage"
+            : relative === "about/index.html"
+              ? "AboutPage"
+              : "PodcastEpisode";
       if (data["@context"] !== "https://schema.org" || data["@type"] !== expectedType)
         errors.push(`${relative}: unexpected JSON-LD type or context`);
       for (const field of ["name", "description", "url"]) {
@@ -123,6 +134,21 @@ if (await fileExists(llmsFilename)) {
   const llms = await readFile(llmsFilename, "utf8");
   if (!llms.startsWith(`# ${config.name}\n\n> ${config.tagline}`))
     errors.push("llms.txt: invalid header or summary");
+}
+
+const robotsFilename = path.join(output, "robots.txt");
+if (await fileExists(robotsFilename)) {
+  const robots = await readFile(robotsFilename, "utf8");
+  for (const crawler of [
+    "OAI-SearchBot",
+    "Claude-SearchBot",
+    "Claude-User",
+    "Googlebot",
+    "Google-Extended",
+  ]) {
+    const rule = new RegExp(`^User-agent: ${crawler}\\nAllow: /$`, "m");
+    if (!rule.test(robots)) errors.push(`robots.txt: ${crawler} must be allowed`);
+  }
 }
 
 const sitemapFilename = path.join(output, "sitemap.xml");
